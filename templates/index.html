@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VolunteerMatch · Skill-based nonprofit recommendations</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
+  <style>
+    /* Inline for fast paint — keeps the vibe intentional */
+    .hero-icon { font-size: 2.4rem; margin-bottom: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card" style="padding: 2rem 2rem 1.5rem;">
+      <div class="hero-icon">🤝</div>
+      <h1>VolunteerMatch</h1>
+      <p class="subtitle">Find local nonprofits that need <em>your</em> skills. Answer a quick quiz, get matched.</p>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="flash">
+          {% for msg in messages %}
+            {{ msg }}<br>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="card">
+      <form method="POST" action="/">
+        <div class="form-group">
+          <label>🧭 What causes matter to you?</label>
+          <div class="checkbox-grid">
+            {% for cause in causes %}
+            <label>
+              <input type="checkbox" name="causes" value="{{ cause }}"
+                {{ "checked" if cause in selected_causes else "" }}>
+              {{ cause }}
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>🛠️ What skills can you offer?</label>
+          <div class="checkbox-grid">
+            {% for skill in skills %}
+            <label>
+              <input type="checkbox" name="skills" value="{{ skill }}"
+                {{ "checked" if skill in selected_skills else "" }}>
+              {{ skill }}
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>⏱️ Availability</label>
+          <div class="checkbox-grid">
+            <label><input type="radio" name="availability" value="weekly" {{ "checked" if selected_avail == 'weekly' else "" }}> Weekly (4–6 hrs)</label>
+            <label><input type="radio" name="availability" value="monthly" {{ "checked" if selected_avail == 'monthly' else "" }}> Monthly (1–4 hrs)</label>
+            <label><input type="radio" name="availability" value="flexible" {{ "checked" if selected_avail == 'flexible' else "" }}> Flexible / project-based</label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">✨ Recommend nonprofits</button>
+      </form>
+    </div>
+
+    {% if recommendations %}
+    <div class="card">
+      <h2>Your matches</h2>
+      {% for rec in recommendations %}
+      <div class="result-item">
+        <div class="result-header">
+          <span class="result-title">{{ rec.name }}</span>
+          <span class="score-badge">Match {{ rec.score }}%</span>
+        </div>
+        <div class="explanation">{{ rec.explanation }}</div>
+
+        <button class="details-toggle" onclick="toggleDetails('details-{{ loop.index }}')">▸ Tell me more</button>
+        <div id="details-{{ loop.index }}" class="details-content">
+          {{ rec.details | safe }}
+        </div>
+
+        <div class="feedback-buttons">
+          <form method="POST" action="/feedback" style="display:inline;">
+            <input type="hidden" name="org_id" value="{{ rec.id }}">
+            <input type="hidden" name="feedback" value="like">
+            <button class="btn-small" type="submit">👍</button>
+          </form>
+          <form method="POST" action="/feedback" style="display:inline;">
+            <input type="hidden" name="org_id" value="{{ rec.id }}">
+            <input type="hidden" name="feedback" value="dislike">
+            <button class="btn-small" type="submit">👎</button>
+          </form>
+          {% if rec.just_feedback %}
+            <span class="feedback-msg">Thanks — we'll adjust future picks!</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+
+      <form method="GET" action="/" style="margin-top: 1rem;">
+        <button class="btn-small regenerate-btn" type="submit">🔄 Shuffle & refresh</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <script>
+    function toggleDetails(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.toggle('show');
+      }
+    }
+  </script>
+</body>
+</html>
